@@ -1,0 +1,10 @@
+{
+  "input_records": 24,
+  "intents": 3,
+  "validation_cases": 3,
+  "passed": 3,
+  "failed": 0
+}
+T01: PASS - answer | Use account settings to request a reset.
+T02: PASS - abstain | No question was provided. Please enter a support question.
+T03: PASS - abstain | No verified answer is available.

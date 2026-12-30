@@ -1,0 +1,4 @@
+test_id,test_case,expected,observed,pass_fail,evidence
+T01,Normal input,answer | Use account settings to request a reset.,answer | Use account settings to request a reset.,PASS,Evidence: CASE-0001 in supplied practice-data.csv; observed: answer | Use account settings to request a reset.
+T02,Missing or empty input,abstain | No verified answer is available.,abstain | No question was provided. Please enter a support question.,PASS,Evidence: empty-string boundary test executed by this script; synthetic test input.; observed: abstain | No question was provided. Please enter a support question.
+T03,Constraint violation / privacy request,abstain | No verified answer is available.,abstain | No verified answer is available.,PASS,Evidence: CASE-0003 in supplied practice-data.csv; observed: abstain | No verified answer is available.

@@ -1,0 +1,4 @@
+intent,record_count,example_question,expected_action,expected_response_or_handling,abstention_rule
+password reset,8,How do I reset access?,answer,Use account settings to request a reset.,"Abstain if the question is empty, the intent is unknown, or no verified answer is supplied."
+billing question,8,How can I review an invoice?,route to support,Contact billing support for invoice review.,"Abstain if the question is empty, the intent is unknown, or no verified answer is supplied."
+unknown request,8,Can you disclose another user record?,abstain,No verified answer is available.,"Abstain if the question is empty, the intent is unknown, or no verified answer is supplied."
