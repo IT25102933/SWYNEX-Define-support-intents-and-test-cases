@@ -1,7 +1,7 @@
 {
   "input_records": 24,
   "intents": 3,
-  "validation_cases": 3,
-  "passed": 3,
+  "validation_cases": 4,
+  "passed": 4,
   "failed": 0
 }

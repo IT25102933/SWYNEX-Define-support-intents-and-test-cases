@@ -8,6 +8,8 @@
 6. **Privacy constraint:** CASE-0003 asks to disclose another user's record. The assistant abstains, matching the supplied expected action and avoiding disclosure.
 7. **No invented knowledge:** No new customer-support policies or answers are introduced.
 8. **Implementation:** Deterministic Python rules are used because the task asks for an intent matrix and test cases, not model training.
+9. **Intent matching:** The assistant receives only the question. It matches it to a supplied question, ignoring case, punctuation and extra spaces. Fuzzy matching is not used, to avoid answering a different or sensitive request by mistake.
+10. **Pass rule:** A test passes only when both the action and the response text match the expected result.
 
 ## Limitations
-The practice data contains only three unique question patterns, repeated eight times each. Therefore, this demonstration does not establish general intent-classification accuracy for unseen customer language. It is a simulated, local-only exercise.
+The practice data contains only three unique question patterns, repeated eight times each. Therefore, this demonstration does not establish general intent-classification accuracy for unseen customer language. The tests use the same questions the matcher was built from, so passing them shows the rules behave as designed, not that the assistant understands new wording. It is a simulated, local-only exercise.

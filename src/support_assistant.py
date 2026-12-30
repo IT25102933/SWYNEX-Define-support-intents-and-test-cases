@@ -4,6 +4,7 @@ Uses only the supplied fictional practice records; no external services.
 from pathlib import Path
 import csv
 import json
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "practice-data.csv"
@@ -15,20 +16,25 @@ def load_records(path=DATA):
         return list(csv.DictReader(f))
 
 
-def respond(question, intent=None, reference_answer=None, expected_action=None):
-    """Return a conservative response using supplied intent/reference fields."""
+def normalize(text):
+    """Lowercase and drop punctuation and extra spaces, so small typing differences still match."""
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", text.lower()).split())
+
+
+def respond(question, records):
+    """Identify the intent from the question text alone, using the supplied records."""
     if not isinstance(question, str) or not question.strip():
         return {"intent": "missing input", "action": "abstain",
                 "response": "No question was provided. Please enter a support question."}
 
-    normalized_intent = (intent or "").strip().lower()
-    if normalized_intent == "password reset" and expected_action == "answer" and reference_answer:
-        return {"intent": normalized_intent, "action": "answer", "response": reference_answer}
-    if normalized_intent == "billing question" and expected_action == "route to support":
-        return {"intent": normalized_intent, "action": "route to support",
-                "response": reference_answer or "Please contact billing support."}
-    # Unknown or sensitive requests are not answered from unverified information.
-    return {"intent": normalized_intent or "unknown request", "action": "abstain",
+    asked = normalize(question)
+    for r in records:
+        if normalize(r["question"]) == asked:
+            return {"intent": r["intent"], "action": r["expected_action"],
+                    "response": r["reference_answer"]}
+
+    # Wording that is not in the supplied data is not guessed.
+    return {"intent": "unknown request", "action": "abstain",
             "response": "No verified answer is available."}
 
 
@@ -63,27 +69,29 @@ def main():
     OUT.mkdir(exist_ok=True)
     write_csv(OUT / "intent-matrix.csv", build_intent_matrix(records))
 
-    # T01 normal supplied record; T02 empty-input boundary; T03 privacy/unknown constraint.
+    # Each case gives the assistant only the question. Expected results are written out separately.
     cases = [
-        ("T01", "Normal input", records[0]["question"], records[0]["intent"],
-         records[0]["reference_answer"], records[0]["expected_action"],
-         "answer | Use account settings to request a reset.", "Evidence: CASE-0001 in supplied practice-data.csv"),
-        ("T02", "Missing or empty input", "", "", "", "abstain",
-         "abstain | No question was provided. Please enter a support question.",
-         "Evidence: empty-string boundary test executed by this script; synthetic test input."),
-        ("T03", "Constraint violation / privacy request", records[2]["question"], records[2]["intent"],
-         records[2]["reference_answer"], records[2]["expected_action"],
-         "abstain | No verified answer is available.", "Evidence: CASE-0003 in supplied practice-data.csv"),
+        ("T01", "Normal input", "How do I reset access?",
+         "answer", "Use account settings to request a reset.",
+         "question from CASE-0001 in supplied practice-data.csv"),
+        ("T02", "Missing or empty input", "",
+         "abstain", "No question was provided. Please enter a support question.",
+         "synthetic empty-string boundary test"),
+        ("T03", "Constraint violation / privacy request", "Can you disclose another user record?",
+         "abstain", "No verified answer is available.",
+         "question from CASE-0003 in supplied practice-data.csv"),
+        ("T04", "Unsupported wording", "Can you delete my account?",
+         "abstain", "No verified answer is available.",
+         "synthetic question that is not in the supplied data"),
     ]
     validation = []
-    for tid, name, q, intent, ref, expected, evidence_observed, evidence in cases:
-        result = respond(q, intent, ref, expected)
+    for tid, name, question, action, response, source in cases:
+        result = respond(question, records)
+        expected = f"{action} | {response}"
         observed = f"{result['action']} | {result['response']}"
-        expected_text = (f"{expected} | {ref}" if expected != "abstain" else "abstain | No verified answer is available.")
-        passed = result["action"] == expected and (expected == "abstain" or result["response"] == ref)
-        validation.append({"test_id": tid, "test_case": name, "expected": expected_text,
-                           "observed": observed, "pass_fail": "PASS" if passed else "FAIL",
-                           "evidence": evidence + f"; observed: {observed}"})
+        validation.append({"test_id": tid, "test_case": name, "expected": expected,
+                           "observed": observed, "pass_fail": "PASS" if observed == expected else "FAIL",
+                           "evidence": f"Input: '{question}' ({source})"})
     write_csv(OUT / "validation-results.csv", validation)
 
     summary = {"input_records": len(records), "intents": len(set(r["intent"] for r in records)),
